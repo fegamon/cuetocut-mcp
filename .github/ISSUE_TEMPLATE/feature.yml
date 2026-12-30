@@ -1,0 +1,17 @@
+name: Feature request
+description: Discuss a focused improvement before implementing it.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: Describe the user need without private media or identifying information.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior and tradeoffs
+      description: Include examples, compatibility concerns and simpler alternatives considered.
+    validations:
+      required: true

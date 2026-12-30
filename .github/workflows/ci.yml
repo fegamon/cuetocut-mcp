@@ -1,0 +1,175 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Open fork PR number to test after reviewing its code
+        required: true
+        type: string
+      expected_head:
+        description: Full 40-character PR head commit reviewed by the maintainer
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || inputs.pull_request || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PIP_NO_CACHE_DIR: '1'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+
+jobs:
+  pr:
+    name: PR gate
+    if: github.event_name == 'pull_request'
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - name: Check out PR merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Classify pull request
+        id: changes
+        shell: python
+        run: |
+          import json
+          import os
+          from pathlib import PurePosixPath
+          import subprocess
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as source:
+              event = json.load(source)
+          pr = event['pull_request']
+          head = pr['head']['repo']
+          if (pr['base']['ref'] != 'main' or not head or not head['fork']
+                  or head['id'] == pr['base']['repo']['id']):
+              raise SystemExit('Contributions must come from a fork and target main.')
+          changed = subprocess.check_output(
+              ['git', 'diff', '--name-only', '-z', 'HEAD^1', 'HEAD']).decode('utf-8').split('\0')
+          paths = [path for path in changed if path]
+          docs_only = bool(paths) and all(
+              PurePosixPath(path).suffix.lower() == '.md' or path == 'LICENSE'
+              for path in paths)
+          smoke = not docs_only and not pr['draft']
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              output.write(f'smoke={str(smoke).lower()}\n')
+          print(f'Docs only: {docs_only}; draft: {pr["draft"]}; Windows smoke: {smoke}')
+      - name: Check community policy
+        run: |
+          python -B public_check.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m unittest tests.test_policy tests.test_distribution -v
+      - name: Set up smoke Python
+        if: steps.changes.outputs.smoke == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Install smoke dependencies
+        if: steps.changes.outputs.smoke == 'true'
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip check
+      - name: Run lightweight Windows checks
+        if: steps.changes.outputs.smoke == 'true'
+        run: |
+          python -B -c "import ast,pathlib; [ast.parse(p.read_text(encoding='utf-8'),filename=str(p)) for p in [*pathlib.Path('.').glob('*.py'),*pathlib.Path('tests').rglob('*.py')]]"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B -m unittest tests.test_project.Projects.test_boundaries tests.test_server tests.test_studio.Schema -v
+
+  full:
+    name: Manual Windows full
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - name: Validate manual request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          import urllib.request
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as source:
+              event = json.load(source)
+          inputs = event['inputs']
+          if not re.fullmatch(r'[1-9][0-9]{0,8}', inputs['pull_request']):
+              raise SystemExit('Supply a positive pull request number.')
+          if not re.fullmatch(r'[0-9a-fA-F]{40}', inputs['expected_head']):
+              raise SystemExit('Supply the full reviewed PR head commit.')
+          url = (os.environ['GITHUB_API_URL'] + '/repos/' + os.environ['GITHUB_REPOSITORY']
+                 + '/pulls/' + inputs['pull_request'])
+          request = urllib.request.Request(url, headers={
+              'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+              'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10'})
+          with urllib.request.urlopen(request, timeout=20) as response:
+              pr = json.load(response)
+          head = pr['head']['repo']
+          if (pr['state'] != 'open' or pr['draft'] or pr['base']['ref'] != 'main'
+                  or pr['base']['repo']['id'] != event['repository']['id']
+                  or not head or not head['fork'] or head['id'] == event['repository']['id']
+                  or pr['head']['sha'].lower() != inputs['expected_head'].lower()):
+              raise SystemExit('Review a ready, open fork PR into main and supply its current head.')
+      - name: Check out reviewed PR merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/pull/${{ inputs.pull_request }}/merge
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify reviewed head
+        shell: python
+        run: |
+          import json
+          import os
+          import subprocess
+          with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as source:
+              event = json.load(source)
+          expected = event['inputs']['expected_head'].lower()
+          actual = subprocess.check_output(['git', 'rev-parse', 'HEAD^2'], text=True).strip()
+          if actual != expected:
+              raise SystemExit('PR changed since review; inspect the new head before retrying.')
+          print(f'Testing merge {subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()}')
+          print(f'Reviewed PR head: {actual}')
+      - name: Set up full-test Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Install full-test dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip check
+      - name: Fetch checksum-pinned FFmpeg
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'ffmpeg-9.1.zip'
+          $expanded = Join-Path $env:RUNNER_TEMP 'ffmpeg-9.1'
+          Invoke-WebRequest -Uri 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip' -OutFile $archive
+          $expected = 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw 'FFmpeg checksum mismatch' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $expanded
+          New-Item -ItemType Directory -Path .runtime -Force | Out-Null
+          foreach ($binary in @('ffmpeg.exe', 'ffprobe.exe')) {
+            Copy-Item -LiteralPath (Join-Path $expanded "ffmpeg-9.1-essentials_build/bin/$binary") -Destination (Join-Path '.runtime' $binary)
+          }
+          ./.runtime/ffmpeg.exe -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./.runtime/ffprobe.exe -version
+      - name: Run full Windows suite
+        run: python -B -m unittest discover -v

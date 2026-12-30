@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Motion cards · Local Reels</title>
+<style>
+*{box-sizing:border-box}body{background:#111517;color:#f3f3ec;font:16px/1.5 system-ui;margin:0}
+main{max-width:870px;padding:32px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center}
+canvas{width:100%;max-height:86vh;object-fit:contain;border-radius:6px}
+h1{font-size:clamp(32px,4vw,48px);line-height:1;margin:14px 0 22px;letter-spacing:-2px}
+b{font-size:12px;letter-spacing:3px;color:#a9eac7}p,output{font-size:14px;color:#b5c4c4}
+label{font-size:14px;display:block;margin:16px 0 6px}
+input,button{font:inherit;color:inherit;background:#21282c;border:1px solid #435155;padding:10px;border-radius:6px;width:100%}
+input[type=color]{height:44px;padding:3px}button{cursor:pointer;font-weight:650;margin-top:12px}
+button:last-of-type{color:#112721;background:#a9eac7}button:disabled{opacity:.5}
+output{display:block;margin-top:14px}
+@media(max-width:620px){main{grid-template-columns:1fr;gap:20px}canvas{height:45vh}}
+</style>
+<main>
+<canvas width="1080" height="1920" aria-label="Animated portrait card preview"></canvas>
+<section>
+<b>LOCAL REELS / CANVAS</b>
+<h1>Motion cards</h1>
+<p>Build a short title or closing scene. Everything runs in this tab.</p>
+<label for="title">Headline</label><input id="title" maxlength="28" value="NIGHT SHIFT">
+<label for="subtitle">Supporting line</label><input id="subtitle" maxlength="44" value="Open after dark">
+<label for="accent">Accent</label><input id="accent" type="color" value="#97efc7">
+<label for="image">Optional local artwork</label><input id="image" type="file" accept="image/png,image/jpeg">
+<label for="seconds">Duration · seconds (2–8)</label><input id="seconds" type="number" min="2" max="8" step="1" value="3">
+<button id="preview">Play preview</button>
+<button id="export">Export PNG sequence</button>
+<output aria-live="polite">Choose an empty subfolder of studio/inbox when exporting.</output>
+</section>
+</main>
+<script src="cards.js"></script>
+</html>

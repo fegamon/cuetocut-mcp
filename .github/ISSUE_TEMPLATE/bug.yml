@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a reproducible, non-security defect using synthetic inputs.
+body:
+  - type: markdown
+    attributes:
+      value: Do not post credentials, personal paths, private media or exploit details. See SECURITY.md for private vulnerability reporting.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Repository revision, Windows version, Python version and FFmpeg version. No machine name or personal paths.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: Commands and synthetic inputs that reproduce the issue. Redact identifying data.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Include the redacted error and the test results, if available.
+    validations:
+      required: true

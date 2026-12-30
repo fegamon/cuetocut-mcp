@@ -29,6 +29,20 @@ class Schema(unittest.TestCase):
 
 
 class Studio(Workspace):
+    def test_burst_tilt_changes_pixels(self):
+        photo = self.media()
+        frames = []
+        for tilt in (0, 20):
+            edit = e.Timeline(scenes=[dict(asset=photo, duration=15)],
+                              layers=[dict(start=0, end=1, kind="burst", tilt=tilt)])
+            e.set_timeline(self.project, edit)
+            result = self.wait(render.start_render(self.project)["job"])
+            self.assertEqual(result["state"], "done", result)
+            frames.append(subprocess.check_output([
+                e.FFMPEG, "-v", "error", "-ss", "0.4", "-i", result["output"],
+                "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"]))
+        self.assertTrue(sum(abs(a-b) > 60 for a, b in zip(*frames)) > 100)
+
     def test_short_opener(self):
         a = self.media(source="testsrc2=size=640x360")
         info = e.set_timeline(self.project, e.Timeline(scenes=[

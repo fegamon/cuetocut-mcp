@@ -45,11 +45,13 @@ def graphics(layer, emit):
         box(620, 3000, rf"\move(-950,960,2030,960,0,{ms})\bord28\frz12")
     else:
         for i in range(18):
-            angle = 2*math.pi*i/18
+            # Screen Y points down; positive ASS rotation is counterclockwise.
+            rotation = layer.tilt - 20*i
+            angle = math.radians(-rotation)
             r = (280+54*(i % 4))*layer.size
             tx, ty = x+round(r*math.cos(angle)), y+round(r*math.sin(angle))
             s = round((12+i%4)*layer.size)
-            tags = (rf"\move({x},{y},{tx},{ty},0,{ms})\frz{-20*i}"
+            tags = (rf"\move({x},{y},{tx},{ty},0,{ms})\frz{rotation}"
                     rf"\t(0,{ms},\fscx10\fscy10)\fad(0,{ms//2})\bord2")
             shape([(0, s), (4*s, 0), (6*s, s), (4*s, 2*s)], tags,
                   tint if i%3 else COLORS["ivory"])

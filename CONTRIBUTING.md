@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions are welcome through **forks and pull requests targeting `main` only**, including changes from maintainers. Do not request upstream write access. Open an issue before a substantial redesign so scope and compatibility can be discussed first. Read the [code of conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md).
+Submit **pull requests from a fork into `main`**. Only the personal repository owner may use an upstream working branch. Every change requires a PR and a passing `PR gate`; community changes also require independent approval. Do not request upstream write access. Open an issue before a substantial redesign so scope and compatibility can be discussed first. Read the [code of conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md).
 
 ## Prepare and test
 
@@ -16,7 +16,7 @@ Run these with the activated environment. The first command is standard-library-
 
 Add a failing deterministic test before fixing behavior when practical, then run it again after the fix. Preserve existing commands and project-file compatibility. Use English for code, documentation and user-facing messages. Keep changes focused, readable and free of unrelated formatting. Use Conventional Commit subjects, such as `fix: validate scene timing`. No additional contributor agreement is required; contributions use the repository's MIT license. Only submit work you have the right to share.
 
-## Submit a fork pull request
+## Submit a community pull request
 
 1. Fork this repository with GitHub's Fork button, create a descriptive branch in your fork, and commit there. Configure your own commit identity and review the history you intend to make public; this project does not prescribe or collect an address.
 2. Run the relevant local tests. Remove personal paths, credentials, private material and unrelated metadata from code, logs, screenshots, media and commits.

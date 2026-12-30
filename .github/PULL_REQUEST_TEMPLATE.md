@@ -8,7 +8,7 @@ List the commands actually run and their results. State what was not tested. For
 
 ## Checklist
 
-- [ ] This PR comes from a fork and targets `main`.
+- [ ] This PR targets `main` from a fork or from an upstream branch opened by the repository owner.
 - [ ] I have the right to contribute this work under the MIT license.
 - [ ] I added or updated relevant tests and documentation.
 - [ ] I reviewed the changes and history for credentials, private content and identifying metadata.

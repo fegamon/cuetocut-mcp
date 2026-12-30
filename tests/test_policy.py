@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
+REPOSITORY = {"id": 1, "fork": False, "owner": {"type": "User", "id": 41}}
 
 
 def workflow_script(step):
@@ -24,7 +25,7 @@ class Policy(unittest.TestCase):
     def execute_manual(self, inputs, pr=None, actual=None):
         with tempfile.TemporaryDirectory() as directory:
             event = Path(directory) / "event.json"
-            event.write_text(json.dumps({"repository": {"id": 1}, "inputs": inputs}),
+            event.write_text(json.dumps({"repository": REPOSITORY, "inputs": inputs}),
                              encoding="utf-8")
             env = {"GITHUB_EVENT_PATH": str(event), "GITHUB_API_URL": "https://api.github.com",
                    "GITHUB_REPOSITORY": "", "GH_TOKEN": ""}
@@ -55,12 +56,24 @@ class Policy(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.execute_manual(inputs, actual="b" * 40)
 
-    def classify(self, paths, draft=False, fork=True, base="main"):
+    def test_manual_owner_branch_still_requires_exact_head(self):
+        inputs = {"pull_request": "1", "expected_head": "a" * 40}
+        pr = {"state": "open", "draft": False, "user": {"id": 41},
+              "base": {"ref": "main", "repo": REPOSITORY},
+              "head": {"repo": REPOSITORY, "sha": "a" * 40}}
+        self.assertEqual(self.execute_manual(inputs, pr), 1)
+        for invalid in [{"user": {"id": 42}}, {"draft": True},
+                        {"head": {"repo": REPOSITORY, "sha": "b" * 40}}]:
+            with self.subTest(invalid=invalid), self.assertRaises(SystemExit):
+                self.execute_manual(inputs, {**pr, **invalid})
+
+    def classify(self, paths, draft=False, fork=True, base="main", author=42):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             event = root / "event.json"
             output = root / "output"
-            event.write_text(json.dumps({"repository": {"id": 1}, "pull_request": {
+            event.write_text(json.dumps({"repository": REPOSITORY, "sender": {"id": 41},
+                "pull_request": {"user": {"id": author},
                 "base": {"ref": base, "repo": {"id": 1}},
                 "head": {"repo": {"id": 2 if fork else 1, "fork": fork}},
                 "draft": draft}}), encoding="utf-8")
@@ -78,8 +91,13 @@ class Policy(unittest.TestCase):
         self.assertIn("smoke=true", self.classify(["docs/unexpected.py"]))
         self.assertIn("smoke=true", self.classify(["README.md", "requirements.txt"]))
 
-    def test_only_fork_prs_against_main(self):
-        for values in [{"fork": False}, {"base": "release"}]:
+    def test_owner_branch_runs_the_same_gate_as_a_fork(self):
+        self.assertIn("smoke=true", self.classify(["engine.py"], fork=False, author=41))
+        self.assertIn("smoke=false", self.classify(["README.md"], fork=False, author=41))
+
+    def test_reject_non_owner_branches_even_when_owner_triggers_run(self):
+        for values in [{"fork": False}, {"base": "release"},
+                       {"fork": False, "author": 41, "base": "release"}]:
             with self.subTest(values=values), self.assertRaises(SystemExit):
                 self.classify(["README.md"], **values)
 

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       pull_request:
-        description: Open fork PR number to test after reviewing its code
+        description: Open fork or owner PR number to test after reviewing its code
         required: true
         type: string
       expected_head:
@@ -50,10 +50,15 @@ jobs:
           with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as source:
               event = json.load(source)
           pr = event['pull_request']
+          repo = event['repository']
           head = pr['head']['repo']
-          if (pr['base']['ref'] != 'main' or not head or not head['fork']
-                  or head['id'] == pr['base']['repo']['id']):
-              raise SystemExit('Contributions must come from a fork and target main.')
+          fork = head and head['fork'] and head['id'] != repo['id']
+          owner_branch = (head and head['id'] == repo['id']
+                          and repo['owner']['type'] == 'User'
+                          and (pr.get('user') or {}).get('id') == repo['owner']['id'])
+          if (pr['base']['ref'] != 'main' or pr['base']['repo']['id'] != repo['id']
+                  or not (fork or owner_branch)):
+              raise SystemExit('Target main from a fork or a repository owner branch.')
           changed = subprocess.check_output(
               ['git', 'diff', '--name-only', '-z', 'HEAD^1', 'HEAD']).decode('utf-8').split('\0')
           paths = [path for path in changed if path]
@@ -119,12 +124,16 @@ jobs:
               'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10'})
           with urllib.request.urlopen(request, timeout=20) as response:
               pr = json.load(response)
+          repo = event['repository']
           head = pr['head']['repo']
+          fork = head and head['fork'] and head['id'] != repo['id']
+          owner_branch = (head and head['id'] == repo['id']
+                          and repo['owner']['type'] == 'User'
+                          and (pr.get('user') or {}).get('id') == repo['owner']['id'])
           if (pr['state'] != 'open' or pr['draft'] or pr['base']['ref'] != 'main'
-                  or pr['base']['repo']['id'] != event['repository']['id']
-                  or not head or not head['fork'] or head['id'] == event['repository']['id']
+                  or pr['base']['repo']['id'] != repo['id'] or not (fork or owner_branch)
                   or pr['head']['sha'].lower() != inputs['expected_head'].lower()):
-              raise SystemExit('Review a ready, open fork PR into main and supply its current head.')
+              raise SystemExit('Review a ready fork or owner PR into main and supply its current head.')
       - name: Check out reviewed PR merge
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

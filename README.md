@@ -6,6 +6,22 @@
 
 [Quick start](#quick-start) · [Timeline cookbook](docs/timeline.md) · [Capture](docs/capture.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
+## Last Delivery · 20-second demo
+
+One pizza. Eight seconds. No bridge.
+
+<p align="center">
+  <a href="https://github.com/fegamon/cuetocut-mcp/releases/download/showcase/CueToCut-Last-Delivery.mp4">
+    <img src="https://github.com/fegamon/cuetocut-mcp/releases/download/showcase/Last-Delivery.gif" width="216" height="384" alt="Last Delivery: a robot courier jumps a gap in a neon city to deliver a pizza to a cat. Select for the full video with sound.">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/fegamon/cuetocut-mcp/releases/download/showcase/CueToCut-Last-Delivery.mp4"><strong>Download the full video with sound</strong></a> · MP4 · 1080 × 1920 · 30 fps · 11 MB
+</p>
+
+The animation was made separately. CueToCut imported the numbered frames, cut eight shots, animated the camera, added a boost meter, bursts and wipes, mixed music with timed effects, and exported the video and poster. The silent preview above is compressed for the README.
+
 ## What can I make?
 
 | Task | Tools |

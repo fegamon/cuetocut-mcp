@@ -1,4 +1,4 @@
-"""Local Reels: versioned, validated projects. Windows / Python 3.10+."""
+"""CueToCut: versioned, validated projects. Windows / Python 3.10+."""
 import json
 import time
 import msvcrt

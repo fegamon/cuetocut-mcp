@@ -1,4 +1,4 @@
-# Local Reels
+# CueToCut
 
 **Turn a timeline into a vertical video.** Edit local media with a JSON command or let an MCP client make the same edit. Rendering happens on your Windows machine. You do not need a cloud video service, API key, desktop automation or a running editor.
 
@@ -46,7 +46,7 @@ The demo generates three original illustrations and a 15.5-second reel without d
 1. Use a **trusted checkout**. Put copies of your own photos, clips and optional audio directly in `studio/inbox/`. Keep the files unchanged through the render. Use simple basenames, e.g. `front.jpg`, `interior.mp4`, `close.png`. The engine never edits the originals.
 2. Fully quit and restart the configured client. In a new conversation ask:
 
-   > Use local_reels. Make a 15.5-second editorial portrait reel. Register front.jpg, interior.mp4 and close.png from the inbox. Use 5.5 seconds each, zoom on the first photo, still on the video, pan on the last photo, with fades between. Titles: Arrival, Inside, Open daily. Keep the project ID. Render a preview, poll until done and give me the local MP4 path. Wait before the final export.
+   > Use cuetocut-mcp. Make a 15.5-second editorial portrait reel. Register front.jpg, interior.mp4 and close.png from the inbox. Use 5.5 seconds each, zoom on the first photo, still on the video, pan on the last photo, with fades between. Titles: Arrival, Inside, Open daily. Keep the project ID. Render a preview, poll until done and give me the local MP4 path. Wait before the final export.
 
 3. Check framing and timing. Ask for changes by project ID. The agent can retrieve the last valid edit via `validate_project`. Approve a final export when ready. Approval is a workflow convention, not a software gate.
 4. Each render gets a separate `studio/jobs/<job>/` with snapshot, ASS text, progress, log and MP4. Only completed files are promoted to `preview.mp4` or `final.mp4`. Keep the IDs across chats. Files persist until manually removed; no automatic cleanup.
@@ -57,19 +57,19 @@ Use the same absolute values in both hosts. No launch-time package installs. For
 
 ```powershell
 $server = (Resolve-Path reels.py).Path
-codex mcp add local_reels -- $py -E -s -B $server serve
+codex mcp add cuetocut-mcp -- $py -E -s -B $server serve
 ```
 
 For [Claude Desktop](https://py.sdk.modelcontextprotocol.io/get-started/real-host/), use Settings → Developer → Edit Config. On Windows the documented default is `%APPDATA%\Claude\claude_desktop_config.json`. Merge the entry below into the existing object, replacing the example root. Never overwrite unrelated settings.
 
 ```json
-{"mcpServers":{"local_reels":{
+{"mcpServers":{"cuetocut-mcp":{
   "command":"C:/path/to/repo/.venv/Scripts/python.exe",
   "args":["-E","-s","-B","C:/path/to/repo/reels.py","serve"]
 }}}
 ```
 
-Restart after changes. If the entry is missing, check the active config path and host logs. Moving the repository or changing branches can break startup or change executed code. To disconnect, remove only this entry in Claude and run `codex mcp remove local_reels`. Do not trust edits from other users to this directory.
+When upgrading, rename your existing MCP server entry to `cuetocut-mcp` instead of adding a second entry. Keep the same executable, arguments and studio folder. Restart both clients after changes. If the entry is missing, check the active config path and host logs. Moving the repository or changing branches can break startup or change executed code. To disconnect, remove only this entry in Claude and run `codex mcp remove cuetocut-mcp`. Do not trust edits from other users to this directory.
 
 ## Tool contract
 

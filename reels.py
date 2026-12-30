@@ -1,4 +1,4 @@
-"""Local reels via CLI and MCP. Both adapters share the same operations."""
+"""CueToCut via CLI and MCP. Both adapters share the same operations."""
 import argparse
 import json
 import sys
@@ -12,7 +12,7 @@ TOOLS = {f.__name__: f for f in (create_project, add_asset, set_timeline, valida
 
 def serve():
     from mcp.server.fastmcp import FastMCP
-    app = FastMCP("Local Reels", instructions=(
+    app = FastMCP("CueToCut", instructions=(
         "Use only files the user names in the local inbox. Register each file, set a "
         "complete 15–60s timeline, preview, poll status and return the local path. "
         "Preserve project/job IDs. Use final after preview approval."))
